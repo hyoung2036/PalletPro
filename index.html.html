@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PalletPro">
+<meta name="theme-color" content="#F5F0E8">
+<title>PalletPro – Liquidation Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:    #F5F0E8;
+  --sand:     #E8E0D0;
+  --bark:     #C4B49A;
+  --clay:     #8B6F47;
+  --earth:    #4A3728;
+  --ink:      #1C1209;
+  --sage:     #5C7A5C;
+  --sage-lt:  #E8F0E8;
+  --rust:     #B85C38;
+  --rust-lt:  #F5EAE5;
+  --gold:     #C9992A;
+  --gold-lt:  #FDF5E0;
+  --sky:      #3A6EA8;
+  --sky-lt:   #E8EFF8;
+  --white:    #FFFFFF;
+  --shadow:   0 2px 12px rgba(74,55,40,0.10);
+  --shadow-md:0 4px 24px rgba(74,55,40,0.14);
+  --r:        14px;
+  --r-sm:     8px;
+  --nav-h:    72px;
+  --safe-b:   env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--cream); }
+body { font-family: 'DM Sans', sans-serif; color: var(--ink); overscroll-behavior: none; }
+
+/* ── LAYOUT ─────────────────────────────────────────────────── */
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+#screens { flex: 1; overflow: hidden; position: relative; }
+.screen { position: absolute; inset: 0; overflow-y: auto; padding: 0 0 calc(var(--nav-h) + var(--safe-b) + 16px); display: none; -webkit-overflow-scrolling: touch; }
+.screen.active { display: block; }
+.screen-inner { padding: 0 16px; }
+
+/* ── NAV ─────────────────────────────────────────────────────── */
+#nav {
+  display: flex; align-items: stretch;
+  height: calc(var(--nav-h) + var(--safe-b));
+  padding-bottom: var(--safe-b);
+  background: var(--white);
+  border-top: 1.5px solid var(--sand);
+  box-shadow: 0 -2px 12px rgba(74,55,40,0.06);
+  position: relative; z-index: 100;
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; border: none; background: none; cursor: pointer;
+  padding: 8px 4px; transition: all 0.2s; position: relative;
+}
+.nav-icon { font-size: 22px; transition: transform 0.2s; }
+.nav-label { font-family: 'DM Sans', sans-serif; font-size: 10px; font-weight: 500; color: var(--bark); letter-spacing: 0.03em; transition: color 0.2s; }
+.nav-btn.active .nav-label { color: var(--clay); font-weight: 600; }
+.nav-btn.active .nav-icon { transform: scale(1.15); }
+.nav-btn.active::after {
+  content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 32px; height: 3px; background: var(--clay); border-radius: 0 0 4px 4px;
+}
+
+/* ── PAGE HEADER ─────────────────────────────────────────────── */
+.page-header {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--cream);
+  padding: 52px 16px 12px;
+  border-bottom: 1px solid var(--sand);
+  margin-bottom: 16px;
+}
+.page-header h1 { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--earth); letter-spacing: -0.02em; }
+.page-header p  { font-size: 13px; color: var(--clay); margin-top: 2px; }
+
+/* ── CARDS ───────────────────────────────────────────────────── */
+.card {
+  background: var(--white); border-radius: var(--r);
+  box-shadow: var(--shadow); margin-bottom: 12px; overflow: hidden;
+  border: 1px solid var(--sand);
+}
+.card-body { padding: 14px 16px; }
+.card-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--earth); }
+.card-sub   { font-size: 12px; color: var(--clay); margin-top: 2px; }
+.card-row   { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 6px; }
+
+/* ── TAGS / BADGES ───────────────────────────────────────────── */
+.badge {
+  display: inline-block; padding: 3px 9px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+}
+.badge-green  { background: var(--sage-lt);  color: var(--sage); }
+.badge-orange { background: var(--rust-lt);  color: var(--rust); }
+.badge-gold   { background: var(--gold-lt);  color: var(--gold); }
+.badge-sky    { background: var(--sky-lt);   color: var(--sky);  }
+.badge-sand   { background: var(--sand);     color: var(--clay); }
+
+/* ── STATS ROW ───────────────────────────────────────────────── */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.stat-card {
+  background: var(--white); border-radius: var(--r); padding: 14px 16px;
+  box-shadow: var(--shadow); border: 1px solid var(--sand);
+}
+.stat-card.accent-sage  { background: var(--sage-lt); border-color: #C8DBC8; }
+.stat-card.accent-gold  { background: var(--gold-lt); border-color: #EDD98A; }
+.stat-card.accent-rust  { background: var(--rust-lt); border-color: #E8B8A0; }
+.stat-card.accent-sky   { background: var(--sky-lt);  border-color: #B0CADF; }
+.stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--clay); margin-bottom: 4px; }
+.stat-value { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--earth); }
+.stat-sub   { font-size: 11px; color: var(--clay); margin-top: 2px; }
+
+/* ── BUTTONS ─────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 11px 18px; border-radius: var(--r-sm); border: none;
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s; text-decoration: none;
+}
+.btn-primary { background: var(--clay); color: var(--white); }
+.btn-primary:active { background: var(--earth); transform: scale(0.97); }
+.btn-ghost { background: var(--sand); color: var(--earth); }
+.btn-ghost:active { background: var(--bark); transform: scale(0.97); }
+.btn-danger { background: var(--rust-lt); color: var(--rust); }
+.btn-danger:active { transform: scale(0.97); }
+.btn-full { width: 100%; }
+.fab {
+  position: fixed; bottom: calc(var(--nav-h) + var(--safe-b) + 20px); right: 20px;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--clay); color: var(--white);
+  border: none; font-size: 26px; cursor: pointer;
+  box-shadow: 0 4px 20px rgba(139,111,71,0.4);
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; z-index: 90;
+}
+.fab:active { transform: scale(0.92); background: var(--earth); }
+
+/* ── FORMS ───────────────────────────────────────────────────── */
+.form-group { margin-bottom: 14px; }
+.form-label { display: block; font-size: 12px; font-weight: 600; color: var(--clay); margin-bottom: 5px; letter-spacing: 0.04em; text-transform: uppercase; }
+.form-control {
+  width: 100%; padding: 11px 14px;
+  background: var(--cream); border: 1.5px solid var(--sand); border-radius: var(--r-sm);
+  font-family: 'DM Sans', sans-serif; font-size: 15px; color: var(--ink);
+  outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  -webkit-appearance: none; appearance: none;
+}
+.form-control:focus { border-color: var(--clay); box-shadow: 0 0 0 3px rgba(139,111,71,0.12); background: var(--white); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+/* ── MODAL ───────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(28,18,9,0.5);
+  backdrop-filter: blur(3px); z-index: 200;
+  display: none; align-items: flex-end;
+  animation: fadeIn 0.2s ease;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--white); border-radius: 20px 20px 0 0;
+  width: 100%; max-height: 90vh; overflow-y: auto;
+  padding: 0 0 calc(var(--safe-b) + 24px);
+  animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.modal-handle { width: 36px; height: 4px; background: var(--sand); border-radius: 2px; margin: 12px auto 0; }
+.modal-header { padding: 16px 20px 12px; border-bottom: 1px solid var(--sand); }
+.modal-header h2 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--earth); }
+.modal-body { padding: 20px; }
+@keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+/* ── FILTER BAR ──────────────────────────────────────────────── */
+.filter-bar { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 12px; scrollbar-width: none; }
+.filter-bar::-webkit-scrollbar { display: none; }
+.filter-chip {
+  flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+  font-size: 12px; font-weight: 600; border: 1.5px solid var(--sand);
+  background: var(--white); color: var(--clay); cursor: pointer; transition: all 0.15s;
+}
+.filter-chip.active { background: var(--clay); color: var(--white); border-color: var(--clay); }
+
+/* ── SEARCH ──────────────────────────────────────────────────── */
+.search-wrap { position: relative; margin-bottom: 12px; }
+.search-wrap input { padding-left: 38px; }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; pointer-events: none; }
+
+/* ── EMPTY STATE ─────────────────────────────────────────────── */
+.empty { text-align: center; padding: 48px 24px; }
+.empty-icon { font-size: 52px; margin-bottom: 12px; }
+.empty h3 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--earth); margin-bottom: 6px; }
+.empty p  { font-size: 14px; color: var(--clay); line-height: 1.5; }
+
+/* ── ROI PROGRESS BAR ────────────────────────────────────────── */
+.roi-bar-wrap { margin-top: 8px; }
+.roi-bar-track { height: 6px; background: var(--sand); border-radius: 3px; overflow: hidden; }
+.roi-bar-fill  { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+.roi-bar-fill.positive { background: var(--sage); }
+.roi-bar-fill.negative { background: var(--rust); }
+.roi-bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--clay); margin-top: 4px; }
+
+/* ── PLATFORM DOTS ───────────────────────────────────────────── */
+.platform-dots { display: flex; gap: 5px; align-items: center; }
+.pdot { width: 20px; height: 20px; border-radius: 50%; font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; }
+.pdot-ebay    { background: #E43137; }
+.pdot-fb      { background: #1877F2; }
+.pdot-mercari { background: #E8295D; }
+.pdot-other   { background: var(--bark); }
+
+/* ── DIVIDER ─────────────────────────────────────────────────── */
+.divider { height: 1px; background: var(--sand); margin: 12px 0; }
+
+/* ── ANIMATIONS ──────────────────────────────────────────────── */
+.card { animation: cardIn 0.3s ease both; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── DASHBOARD HERO ──────────────────────────────────────────── */
+.hero-banner {
+  background: var(--earth);
+  border-radius: var(--r);
+  padding: 20px;
+  margin-bottom: 16px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+.hero-banner::before {
+  content: ''; position: absolute;
+  top: -30px; right: -20px;
+  width: 140px; height: 140px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+}
+.hero-banner::after {
+  content: ''; position: absolute;
+  bottom: -20px; right: 30px;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.04);
+}
+.hero-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; margin-bottom: 4px; }
+.hero-value { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; line-height: 1; }
+.hero-sub   { font-size: 13px; opacity: 0.65; margin-top: 6px; }
+.hero-row   { display: flex; gap: 20px; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.12); }
+.hero-mini  { flex: 1; }
+.hero-mini-label { font-size: 10px; opacity: 0.55; letter-spacing: 0.06em; text-transform: uppercase; }
+.hero-mini-val   { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+/* ── SECTION TITLE ───────────────────────────────────────────── */
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--bark); margin: 16px 0 10px;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screens">
+
+    <!-- ══ SCREEN: DASHBOARD ══════════════════════════════════════ -->
+    <div class="screen active" id="screen-dashboard">
+      <div class="page-header">
+        <h1>PalletPro</h1>
+        <p>Your liquidation business at a glance</p>
+      </div>
+      <div class="screen-inner" id="dashboard-content"></div>
+    </div>
+
+    <!-- ══ SCREEN: PALLETS ═══════════════════════════════════════ -->
+    <div class="screen" id="screen-pallets">
+      <div class="page-header">
+        <h1>Pallets</h1>
+        <p id="pallet-count-label">0 pallets logged</p>
+      </div>
+      <div class="screen-inner" id="pallets-content"></div>
+    </div>
+
+    <!-- ══ SCREEN: INVENTORY ════════════════════════════════════ -->
+    <div class="screen" id="screen-inventory">
+      <div class="page-header">
+        <h1>Inventory</h1>
+        <p id="inv-count-label">0 items</p>
+      </div>
+      <div class="search-wrap screen-inner" style="padding-top:0">
+        <span class="search-icon">🔍</span>
+        <input class="form-control" id="inv-search" placeholder="Search items…" oninput="renderInventory()">
+      </div>
+      <div class="filter-bar" id="inv-filters"></div>
+      <div class="screen-inner" id="inventory-content"></div>
+    </div>
+
+    <!-- ══ SCREEN: SALES ════════════════════════════════════════ -->
+    <div class="screen" id="screen-sales">
+      <div class="page-header">
+        <h1>Sales</h1>
+        <p id="sales-count-label">0 sales recorded</p>
+      </div>
+      <div class="screen-inner" id="sales-content"></div>
+    </div>
+
+  </div>
+
+  <!-- ── BOTTOM NAV ────────────────────────────────────────────── -->
+  <nav id="nav">
+    <button class="nav-btn active" onclick="switchTab('dashboard')" id="nav-dashboard">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Dashboard</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('pallets')" id="nav-pallets">
+      <span class="nav-icon">📦</span>
+      <span class="nav-label">Pallets</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('inventory')" id="nav-inventory">
+      <span class="nav-icon">🗂</span>
+      <span class="nav-label">Inventory</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('sales')" id="nav-sales">
+      <span class="nav-icon">💰</span>
+      <span class="nav-label">Sales</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ══ MODALS ════════════════════════════════════════════════════ -->
+
+<!-- Add Pallet -->
+<div class="modal-overlay" id="modal-pallet">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h2 id="pallet-modal-title">Add Pallet</h2></div>
+    <div class="modal-body">
+      <input type="hidden" id="pallet-edit-id">
+      <div class="form-group">
+        <label class="form-label">Pallet ID</label>
+        <input class="form-control" id="f-pal-id" placeholder="e.g. PLT-004">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Purchase Date</label>
+          <input class="form-control" id="f-pal-date" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pallet Cost ($)</label>
+          <input class="form-control" id="f-pal-cost" type="number" step="0.01" placeholder="0.00">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Vendor / Source</label>
+        <input class="form-control" id="f-pal-vendor" placeholder="e.g. BULQ, Direct Liquidation">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <input class="form-control" id="f-pal-cat" placeholder="e.g. Electronics">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Est. # Items</label>
+          <input class="form-control" id="f-pal-items" type="number" placeholder="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <input class="form-control" id="f-pal-notes" placeholder="Any notes about this pallet…">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-pallet')">Cancel</button>
+        <button class="btn btn-primary" style="flex:2" onclick="savePallet()">Save Pallet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Item -->
+<div class="modal-overlay" id="modal-item">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h2 id="item-modal-title">Add Item</h2></div>
+    <div class="modal-body">
+      <input type="hidden" id="item-edit-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Item ID</label>
+          <input class="form-control" id="f-item-id" placeholder="Auto">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pallet ID</label>
+          <select class="form-control" id="f-item-pallet"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Item Name</label>
+        <input class="form-control" id="f-item-name" placeholder="e.g. JBL Flip 5 Bluetooth Speaker">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-control" id="f-item-cat">
+            <option>Electronics</option><option>Clothing</option><option>Kitchen</option>
+            <option>Tools</option><option>Toys</option><option>Books</option>
+            <option>Sports</option><option>Beauty</option><option>Accessories</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Condition</label>
+          <select class="form-control" id="f-item-cond">
+            <option>New</option><option>Like New</option><option>Good</option>
+            <option>Fair</option><option>Poor</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Storage Location</label>
+        <input class="form-control" id="f-item-loc" placeholder="e.g. Shelf A-1, Bin C-3">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Ask Price – eBay ($)</label>
+          <input class="form-control" id="f-item-price-ebay" type="number" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ask Price – FB ($)</label>
+          <input class="form-control" id="f-item-price-fb" type="number" step="0.01" placeholder="0.00">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Ask Price – Mercari ($)</label>
+          <input class="form-control" id="f-item-price-merc" type="number" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="f-item-status">
+            <option>Unlisted</option><option>Active</option><option>Sold</option><option>Trashed</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Listed On</label>
+        <div style="display:flex;gap:10px;padding-top:4px">
+          <label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="f-item-ebay"> eBay</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="f-item-fb"> Facebook</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="f-item-merc"> Mercari</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <input class="form-control" id="f-item-notes" placeholder="Condition details, missing parts, etc.">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-item')">Cancel</button>
+        <button class="btn btn-primary" style="flex:2" onclick="saveItem()">Save Item</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Sale -->
+<div class="modal-overlay" id="modal-sale">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h2>Record a Sale</h2></div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Item</label>
+        <select class="form-control" id="f-sale-item" onchange="onSaleItemChange()"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Sale Date</label>
+          <input class="form-control" id="f-sale-date" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Platform</label>
+          <select class="form-control" id="f-sale-platform">
+            <option>eBay</option><option>Facebook</option><option>Mercari</option>
+            <option>OfferUp</option><option>Craigslist</option><option>In Person</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label class="form-label">Sale Price ($)</label>
+          <input class="form-control" id="f-sale-price" type="number" step="0.01" placeholder="0.00" oninput="calcProfit()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Platform Fee ($)</label>
+          <input class="form-control" id="f-sale-fee" type="number" step="0.01" placeholder="0.00" oninput="calcProfit()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Shipping ($)</label>
+          <input class="form-control" id="f-sale-ship" type="number" step="0.01" placeholder="0.00" oninput="calcProfit()">
+        </div>
+      </div>
+      <div class="card" style="background:var(--sage-lt);border-color:#C8DBC8;margin-bottom:14px">
+        <div class="card-body" style="padding:12px 16px">
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--sage)">Estimated Net Profit</div>
+          <div id="profit-preview" style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--sage);margin-top:2px">$0.00</div>
+          <div id="cost-basis-display" style="font-size:11px;color:var(--sage);opacity:0.8;margin-top:2px"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" style="flex:1" onclick="closeModal('modal-sale')">Cancel</button>
+        <button class="btn btn-primary" style="flex:2" onclick="saveSale()">Record Sale</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FABs per screen -->
+<button class="fab" id="fab-pallets"   style="display:none" onclick="openAddPallet()">＋</button>
+<button class="fab" id="fab-inventory" style="display:none" onclick="openAddItem()">＋</button>
+<button class="fab" id="fab-sales"     style="display:none" onclick="openAddSale()">＋</button>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// DATA LAYER
+// ══════════════════════════════════════════════════════════════════
+const KEYS = { pallets:'pp_pallets', items:'pp_items', sales:'pp_sales' };
+
+function load(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } }
+function save(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+
+let pallets = load(KEYS.pallets);
+let items   = load(KEYS.items);
+let sales   = load(KEYS.sales);
+
+function persist() {
+  save(KEYS.pallets, pallets);
+  save(KEYS.items,   items);
+  save(KEYS.sales,   sales);
+}
+
+// ── Derived helpers ───────────────────────────────────────────────
+function costBasis(palletId) {
+  const p = pallets.find(x => x.id === palletId);
+  if (!p || !p.cost || !p.estItems || p.estItems == 0) return 0;
+  return parseFloat(p.cost) / parseInt(p.estItems);
+}
+function palletRevenue(palletId) {
+  return sales.filter(s => s.palletId === palletId).reduce((a,s) => a + parseFloat(s.price||0), 0);
+}
+function palletFees(palletId) {
+  return sales.filter(s => s.palletId === palletId).reduce((a,s) => a + parseFloat(s.fee||0) + parseFloat(s.ship||0), 0);
+}
+function palletProfit(palletId) {
+  const p = pallets.find(x => x.id === palletId);
+  const cost = p ? parseFloat(p.cost||0) : 0;
+  return palletRevenue(palletId) - palletFees(palletId) - cost;
+}
+function totalProfit()  { return sales.reduce((a,s)=>a+parseFloat(s.netProfit||0),0); }
+function totalRevenue() { return sales.reduce((a,s)=>a+parseFloat(s.price||0),0); }
+function inventoryValue(){ return items.filter(i=>i.status!=='Sold'&&i.status!=='Trashed').reduce((a,i)=>a+parseFloat(i.priceEbay||i.priceFb||i.priceMerc||0),0); }
+
+function fmt(n){ return '$'+parseFloat(n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+function fmtPct(n){ return (n>=0?'+':'')+parseFloat(n||0).toFixed(1)+'%'; }
+function today(){ return new Date().toISOString().slice(0,10); }
+function nextItemId(){ return 'ITM-'+ String(items.length+1).padStart(4,'0'); }
+function nextSaleId(){ return 'SALE-'+ String(sales.length+1).padStart(3,'0'); }
+
+// ══════════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════════════════════
+let activeTab = 'dashboard';
+function switchTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.fab').forEach(f => f.style.display='none');
+  document.getElementById('screen-'+tab).classList.add('active');
+  document.getElementById('nav-'+tab).classList.add('active');
+  activeTab = tab;
+  if (tab === 'pallets')   { document.getElementById('fab-pallets').style.display='flex'; renderPallets(); }
+  if (tab === 'inventory') { document.getElementById('fab-inventory').style.display='flex'; renderInventory(); }
+  if (tab === 'sales')     { document.getElementById('fab-sales').style.display='flex'; renderSales(); }
+  if (tab === 'dashboard') renderDashboard();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ══════════════════════════════════════════════════════════════════
+// PALLETS
+// ══════════════════════════════════════════════════════════════════
+function openAddPallet(id) {
+  document.getElementById('pallet-edit-id').value = id || '';
+  document.getElementById('pallet-modal-title').textContent = id ? 'Edit Pallet' : 'Add Pallet';
+  if (id) {
+    const p = pallets.find(x=>x.id===id);
+    document.getElementById('f-pal-id').value     = p.id;
+    document.getElementById('f-pal-date').value   = p.date;
+    document.getElementById('f-pal-cost').value   = p.cost;
+    document.getElementById('f-pal-vendor').value = p.vendor;
+    document.getElementById('f-pal-cat').value    = p.cat;
+    document.getElementById('f-pal-items').value  = p.estItems;
+    document.getElementById('f-pal-notes').value  = p.notes;
+  } else {
+    ['f-pal-id','f-pal-vendor','f-pal-cat','f-pal-notes'].forEach(x=>document.getElementById(x).value='');
+    document.getElementById('f-pal-date').value  = today();
+    document.getElementById('f-pal-cost').value  = '';
+    document.getElementById('f-pal-items').value = '';
+    // Auto-suggest next ID
+    document.getElementById('f-pal-id').value = 'PLT-'+String(pallets.length+1).padStart(3,'0');
+  }
+  openModal('modal-pallet');
+}
+
+function savePallet() {
+  const editId = document.getElementById('pallet-edit-id').value;
+  const p = {
+    id:       document.getElementById('f-pal-id').value.trim(),
+    date:     document.getElementById('f-pal-date').value,
+    cost:     document.getElementById('f-pal-cost').value,
+    vendor:   document.getElementById('f-pal-vendor').value.trim(),
+    cat:      document.getElementById('f-pal-cat').value.trim(),
+    estItems: document.getElementById('f-pal-items').value,
+    notes:    document.getElementById('f-pal-notes').value.trim(),
+    addedAt:  Date.now()
+  };
+  if (!p.id) return alert('Please enter a Pallet ID.');
+  if (editId) { const i = pallets.findIndex(x=>x.id===editId); if(i>-1) pallets[i]=p; }
+  else { if (pallets.find(x=>x.id===p.id)) return alert('Pallet ID already exists.'); pallets.push(p); }
+  persist(); closeModal('modal-pallet'); renderPallets(); renderDashboard();
+}
+
+function deletePallet(id) {
+  if (!confirm('Delete this pallet? Items linked to it will remain.')) return;
+  pallets = pallets.filter(p=>p.id!==id);
+  persist(); renderPallets(); renderDashboard();
+}
+
+function renderPallets() {
+  const el = document.getElementById('pallets-content');
+  document.getElementById('pallet-count-label').textContent = pallets.length + ' pallet' + (pallets.length!==1?'s':'') + ' logged';
+  if (!pallets.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><h3>No pallets yet</h3><p>Tap + to log your first pallet purchase.</p></div>`; return;
+  }
+  el.innerHTML = [...pallets].reverse().map(p => {
+    const rev     = palletRevenue(p.id);
+    const profit  = palletProfit(p.id);
+    const roi     = p.cost>0 ? (profit/parseFloat(p.cost)*100) : 0;
+    const itemCnt = items.filter(i=>i.palletId===p.id).length;
+    const soldCnt = sales.filter(s=>s.palletId===p.id).length;
+    const pctSold = itemCnt>0 ? Math.round(soldCnt/itemCnt*100) : 0;
+    const roiPos  = profit >= 0;
+    return `<div class="card">
+      <div class="card-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="card-title">${p.id}</div>
+            <div class="card-sub">${p.vendor||'Unknown vendor'} · ${p.date||'—'}</div>
+          </div>
+          <span class="badge ${roiPos?'badge-green':'badge-orange'}">${roiPos?'↑':'↓'} ${fmtPct(roi)}</span>
+        </div>
+        <div class="roi-bar-wrap">
+          <div class="roi-bar-track"><div class="roi-bar-fill ${roiPos?'positive':'negative'}" style="width:${Math.min(100,Math.abs(pctSold))}%"></div></div>
+          <div class="roi-bar-label"><span>${soldCnt}/${itemCnt} items sold</span><span>${pctSold}% sold</span></div>
+        </div>
+        <div class="card-row">
+          <div><div style="font-size:11px;color:var(--clay);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Cost</div><div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700">${fmt(p.cost)}</div></div>
+          <div><div style="font-size:11px;color:var(--clay);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Revenue</div><div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700">${fmt(rev)}</div></div>
+          <div><div style="font-size:11px;color:var(--clay);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Net Profit</div><div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:${roiPos?'var(--sage)':'var(--rust)'}">${fmt(profit)}</div></div>
+        </div>
+        ${p.notes?`<div style="margin-top:8px;font-size:12px;color:var(--clay);font-style:italic">📝 ${p.notes}</div>`:''}
+        <div class="divider"></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" style="flex:1;font-size:13px;padding:8px" onclick="openAddPallet('${p.id}')">✏️ Edit</button>
+          <button class="btn btn-danger" style="flex:1;font-size:13px;padding:8px" onclick="deletePallet('${p.id}')">🗑 Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// INVENTORY
+// ══════════════════════════════════════════════════════════════════
+let invFilter = 'All';
+function openAddItem(id) {
+  document.getElementById('item-edit-id').value = id || '';
+  document.getElementById('item-modal-title').textContent = id ? 'Edit Item' : 'Add Item';
+  // populate pallet dropdown
+  const sel = document.getElementById('f-item-pallet');
+  sel.innerHTML = pallets.map(p=>`<option value="${p.id}">${p.id} – ${p.vendor||'?'}</option>`).join('');
+  if (!pallets.length) sel.innerHTML = '<option value="">No pallets – add one first</option>';
+  if (id) {
+    const item = items.find(x=>x.id===id);
+    document.getElementById('f-item-id').value        = item.id;
+    document.getElementById('f-item-pallet').value    = item.palletId;
+    document.getElementById('f-item-name').value      = item.name;
+    document.getElementById('f-item-cat').value       = item.cat;
+    document.getElementById('f-item-cond').value      = item.cond;
+    document.getElementById('f-item-loc').value       = item.loc;
+    document.getElementById('f-item-price-ebay').value= item.priceEbay||'';
+    document.getElementById('f-item-price-fb').value  = item.priceFb||'';
+    document.getElementById('f-item-price-merc').value= item.priceMerc||'';
+    document.getElementById('f-item-status').value    = item.status;
+    document.getElementById('f-item-ebay').checked    = item.listedEbay||false;
+    document.getElementById('f-item-fb').checked      = item.listedFb||false;
+    document.getElementById('f-item-merc').checked    = item.listedMerc||false;
+    document.getElementById('f-item-notes').value     = item.notes||'';
+  } else {
+    document.getElementById('f-item-id').value        = nextItemId();
+    document.getElementById('f-item-name').value      = '';
+    document.getElementById('f-item-loc').value       = '';
+    document.getElementById('f-item-price-ebay').value= '';
+    document.getElementById('f-item-price-fb').value  = '';
+    document.getElementById('f-item-price-merc').value= '';
+    document.getElementById('f-item-status').value    = 'Unlisted';
+    document.getElementById('f-item-ebay').checked    = false;
+    document.getElementById('f-item-fb').checked      = false;
+    document.getElementById('f-item-merc').checked    = false;
+    document.getElementById('f-item-notes').value     = '';
+  }
+  openModal('modal-item');
+}
+
+function saveItem() {
+  const editId = document.getElementById('item-edit-id').value;
+  const item = {
+    id:        document.getElementById('f-item-id').value.trim(),
+    palletId:  document.getElementById('f-item-pallet').value,
+    name:      document.getElementById('f-item-name').value.trim(),
+    cat:       document.getElementById('f-item-cat').value,
+    cond:      document.getElementById('f-item-cond').value,
+    loc:       document.getElementById('f-item-loc').value.trim(),
+    priceEbay: document.getElementById('f-item-price-ebay').value,
+    priceFb:   document.getElementById('f-item-price-fb').value,
+    priceMerc: document.getElementById('f-item-price-merc').value,
+    status:    document.getElementById('f-item-status').value,
+    listedEbay:document.getElementById('f-item-ebay').checked,
+    listedFb:  document.getElementById('f-item-fb').checked,
+    listedMerc:document.getElementById('f-item-merc').checked,
+    notes:     document.getElementById('f-item-notes').value.trim(),
+    addedAt:   Date.now()
+  };
+  if (!item.name) return alert('Please enter an item name.');
+  if (editId) { const i = items.findIndex(x=>x.id===editId); if(i>-1) items[i]=item; }
+  else { items.push(item); }
+  persist(); closeModal('modal-item'); renderInventory(); renderDashboard();
+}
+
+function deleteItem(id) {
+  if (!confirm('Delete this item?')) return;
+  items = items.filter(i=>i.id!==id);
+  persist(); renderInventory(); renderDashboard();
+}
+
+function renderInventory() {
+  const el     = document.getElementById('inventory-content');
+  const search = document.getElementById('inv-search').value.toLowerCase();
+  // Build filters
+  const statuses = ['All', 'Unlisted', 'Active', 'Sold', 'Trashed'];
+  document.getElementById('inv-filters').innerHTML = statuses.map(s =>
+    `<button class="filter-chip ${invFilter===s?'active':''}" onclick="invFilter='${s}';renderInventory()">${s}</button>`
+  ).join('');
+  let filtered = items.filter(i => {
+    const matchStatus = invFilter === 'All' || i.status === invFilter;
+    const matchSearch = !search || i.name.toLowerCase().includes(search) || (i.id||'').toLowerCase().includes(search) || (i.palletId||'').toLowerCase().includes(search);
+    return matchStatus && matchSearch;
+  });
+  document.getElementById('inv-count-label').textContent = items.length + ' items total · ' + filtered.length + ' shown';
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🗂</div><h3>${items.length?'No matches':'No items yet'}</h3><p>${items.length?'Try a different filter or search.':'Tap + to add your first item.'}</p></div>`; return;
+  }
+  const condBadge = { 'New':'badge-green','Like New':'badge-sky','Good':'badge-gold','Fair':'badge-sand','Poor':'badge-orange' };
+  const statusBadge = { 'Active':'badge-green','Sold':'badge-sky','Unlisted':'badge-sand','Trashed':'badge-orange' };
+  el.innerHTML = [...filtered].reverse().map(item => {
+    const cb   = costBasis(item.palletId);
+    const askP = parseFloat(item.priceEbay||item.priceFb||item.priceMerc||0);
+    const estProfit = askP - cb;
+    return `<div class="card">
+      <div class="card-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <div style="flex:1;min-width:0">
+            <div class="card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item.name}</div>
+            <div class="card-sub">${item.id} · ${item.palletId||'—'} · ${item.loc||'No location'}</div>
+          </div>
+          <span class="badge ${statusBadge[item.status]||'badge-sand'}">${item.status}</span>
+        </div>
+        <div class="card-row">
+          <span class="badge ${condBadge[item.cond]||'badge-sand'}">${item.cond}</span>
+          <span class="badge badge-sand">${item.cat}</span>
+          <div class="platform-dots">
+            ${item.listedEbay?'<div class="pdot pdot-ebay">e</div>':''}
+            ${item.listedFb  ?'<div class="pdot pdot-fb">f</div>':''}
+            ${item.listedMerc?'<div class="pdot pdot-mercari">m</div>':''}
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:11px;color:var(--clay)">Cost basis · Ask price</div>
+            <div style="font-size:13px;font-weight:600">${fmt(cb)} · ${fmt(askP)} <span style="color:${estProfit>=0?'var(--sage)':'var(--rust)'}">→ ${fmt(estProfit)}</span></div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" style="padding:8px 12px;font-size:13px" onclick="openAddItem('${item.id}')">✏️</button>
+            <button class="btn btn-danger" style="padding:8px 12px;font-size:13px" onclick="deleteItem('${item.id}')">🗑</button>
+          </div>
+        </div>
+        ${item.notes?`<div style="margin-top:6px;font-size:12px;color:var(--clay);font-style:italic">📝 ${item.notes}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SALES
+// ══════════════════════════════════════════════════════════════════
+function openAddSale() {
+  const sel = document.getElementById('f-sale-item');
+  const unsold = items.filter(i=>i.status!=='Sold'&&i.status!=='Trashed');
+  sel.innerHTML = unsold.length
+    ? unsold.map(i=>`<option value="${i.id}">${i.id} – ${i.name}</option>`).join('')
+    : '<option value="">No active items</option>';
+  document.getElementById('f-sale-date').value = today();
+  document.getElementById('f-sale-price').value = '';
+  document.getElementById('f-sale-fee').value   = '';
+  document.getElementById('f-sale-ship').value  = '';
+  document.getElementById('profit-preview').textContent = '$0.00';
+  document.getElementById('cost-basis-display').textContent = '';
+  onSaleItemChange();
+  openModal('modal-sale');
+}
+
+function onSaleItemChange() {
+  const itemId = document.getElementById('f-sale-item').value;
+  const item   = items.find(i=>i.id===itemId);
+  if (!item) return;
+  const cb = costBasis(item.palletId);
+  document.getElementById('cost-basis-display').textContent = `Cost basis: ${fmt(cb)}`;
+  calcProfit();
+}
+
+function calcProfit() {
+  const itemId = document.getElementById('f-sale-item').value;
+  const item   = items.find(i=>i.id===itemId);
+  const cb     = item ? costBasis(item.palletId) : 0;
+  const price  = parseFloat(document.getElementById('f-sale-price').value)||0;
+  const fee    = parseFloat(document.getElementById('f-sale-fee').value)||0;
+  const ship   = parseFloat(document.getElementById('f-sale-ship').value)||0;
+  const profit = price - fee - ship - cb;
+  const el     = document.getElementById('profit-preview');
+  el.textContent     = fmt(profit);
+  el.style.color     = profit >= 0 ? 'var(--sage)' : 'var(--rust)';
+}
+
+function saveSale() {
+  const itemId = document.getElementById('f-sale-item').value;
+  const item   = items.find(i=>i.id===itemId);
+  if (!item) return alert('Please select an item.');
+  const price  = parseFloat(document.getElementById('f-sale-price').value)||0;
+  const fee    = parseFloat(document.getElementById('f-sale-fee').value)||0;
+  const ship   = parseFloat(document.getElementById('f-sale-ship').value)||0;
+  const cb     = costBasis(item.palletId);
+  const profit = price - fee - ship - cb;
+  const sale = {
+    id:        nextSaleId(),
+    itemId,
+    palletId:  item.palletId,
+    itemName:  item.name,
+    date:      document.getElementById('f-sale-date').value,
+    platform:  document.getElementById('f-sale-platform').value,
+    price,
+    fee,
+    ship,
+    costBasis: cb,
+    netProfit: profit,
+    addedAt:   Date.now()
+  };
+  sales.push(sale);
+  // Mark item as Sold
+  const idx = items.findIndex(i=>i.id===itemId);
+  if (idx>-1) items[idx].status = 'Sold';
+  persist(); closeModal('modal-sale'); renderSales(); renderInventory(); renderDashboard();
+}
+
+function deleteSale(id) {
+  if (!confirm('Delete this sale record?')) return;
+  sales = sales.filter(s=>s.id!==id);
+  persist(); renderSales(); renderDashboard();
+}
+
+function renderSales() {
+  const el = document.getElementById('sales-content');
+  document.getElementById('sales-count-label').textContent = sales.length + ' sale' + (sales.length!==1?'s':'') + ' recorded';
+  if (!sales.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">💰</div><h3>No sales yet</h3><p>Tap + to record your first sale.</p></div>`; return;
+  }
+  const platIcon = { 'eBay':'🛒','Facebook':'📘','Mercari':'🛍','OfferUp':'🟠','Craigslist':'📋','In Person':'🤝','Other':'📦' };
+  const totalRev = totalRevenue();
+  const totProf  = totalProfit();
+  el.innerHTML = `
+    <div class="hero-banner">
+      <div class="hero-label">Total Net Profit</div>
+      <div class="hero-value">${fmt(totProf)}</div>
+      <div class="hero-sub">Across ${sales.length} sale${sales.length!==1?'s':''}</div>
+      <div class="hero-row">
+        <div class="hero-mini"><div class="hero-mini-label">Gross Revenue</div><div class="hero-mini-val">${fmt(totalRev)}</div></div>
+        <div class="hero-mini"><div class="hero-mini-label">Avg / Sale</div><div class="hero-mini-val">${fmt(totProf/sales.length)}</div></div>
+      </div>
+    </div>
+  ` + [...sales].reverse().map(s => {
+    const profPos = s.netProfit >= 0;
+    return `<div class="card">
+      <div class="card-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="card-title">${platIcon[s.platform]||'📦'} ${s.itemName}</div>
+            <div class="card-sub">${s.id} · ${s.date||'—'} · via ${s.platform}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:${profPos?'var(--sage)':'var(--rust)'}">${fmt(s.netProfit)}</div>
+            <div style="font-size:11px;color:var(--clay)">net profit</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--clay)">
+          <span>Sale: <strong style="color:var(--ink)">${fmt(s.price)}</strong></span>
+          <span>Fee: <strong style="color:var(--ink)">${fmt(s.fee)}</strong></span>
+          <span>Ship: <strong style="color:var(--ink)">${fmt(s.ship)}</strong></span>
+          <button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="deleteSale('${s.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════
+function renderDashboard() {
+  const el        = document.getElementById('dashboard-content');
+  const totProf   = totalProfit();
+  const totRev    = totalRevenue();
+  const invVal    = inventoryValue();
+  const activeInv = items.filter(i=>i.status!=='Sold'&&i.status!=='Trashed').length;
+  const soldCount = items.filter(i=>i.status==='Sold').length;
+  const totCost   = pallets.reduce((a,p)=>a+parseFloat(p.cost||0),0);
+  const overallROI= totCost>0 ? (totProf/totCost*100) : 0;
+
+  // Top pallets by ROI
+  const palletROI = pallets.map(p => {
+    const cost = parseFloat(p.cost||0);
+    const prof = palletProfit(p.id);
+    const roi  = cost>0 ? (prof/cost*100) : 0;
+    return { ...p, profit: prof, roi };
+  }).sort((a,b)=>b.roi-a.roi).slice(0,3);
+
+  el.innerHTML = `
+    <div class="hero-banner">
+      <div class="hero-label">Overall Net Profit</div>
+      <div class="hero-value">${fmt(totProf)}</div>
+      <div class="hero-sub">On ${fmt(totCost)} invested · ${fmtPct(overallROI)} ROI</div>
+      <div class="hero-row">
+        <div class="hero-mini"><div class="hero-mini-label">Gross Revenue</div><div class="hero-mini-val">${fmt(totRev)}</div></div>
+        <div class="hero-mini"><div class="hero-mini-label">Inventory Value</div><div class="hero-mini-val">${fmt(invVal)}</div></div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card accent-sky">
+        <div class="stat-label">Pallets</div>
+        <div class="stat-value">${pallets.length}</div>
+        <div class="stat-sub">purchased</div>
+      </div>
+      <div class="stat-card accent-gold">
+        <div class="stat-label">In Stock</div>
+        <div class="stat-value">${activeInv}</div>
+        <div class="stat-sub">items available</div>
+      </div>
+      <div class="stat-card accent-sage">
+        <div class="stat-label">Sold</div>
+        <div class="stat-value">${soldCount}</div>
+        <div class="stat-sub">${sales.length} transactions</div>
+      </div>
+      <div class="stat-card accent-rust">
+        <div class="stat-label">Avg Profit</div>
+        <div class="stat-value">${sales.length?fmt(totProf/sales.length):'—'}</div>
+        <div class="stat-sub">per sale</div>
+      </div>
+    </div>
+
+    <div class="section-title">Top Pallets by ROI</div>
+    ${palletROI.length ? palletROI.map(p=>`
+      <div class="card">
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="card-title">${p.id}</div>
+              <div class="card-sub">${p.vendor||'—'} · ${fmt(p.cost)} cost</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:${p.profit>=0?'var(--sage)':'var(--rust)'}">${fmt(p.profit)}</div>
+              <span class="badge ${p.roi>=0?'badge-green':'badge-orange'}">${fmtPct(p.roi)} ROI</span>
+            </div>
+          </div>
+        </div>
+      </div>`).join('')
+    : `<div class="card"><div class="card-body" style="text-align:center;padding:24px;color:var(--clay)">Add pallets and sales to see ROI rankings.</div></div>`}
+
+    <div class="section-title">Quick Actions</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">
+      <button class="btn btn-ghost btn-full" onclick="switchTab('pallets');openAddPallet()">📦 Add Pallet</button>
+      <button class="btn btn-ghost btn-full" onclick="switchTab('inventory');openAddItem()">🗂 Add Item</button>
+      <button class="btn btn-ghost btn-full" onclick="switchTab('sales');openAddSale()">💰 Record Sale</button>
+      <button class="btn btn-ghost btn-full" onclick="switchTab('inventory')">🔍 View Inventory</button>
+      <button class="btn btn-ghost btn-full" style="grid-column:1/-1" onclick="openExportModal()">📤 Export to CSV</button>
+    </div>
+  `;
+}
+
+
+// ══════════════════════════════════════════════════════════════════
+// CSV EXPORT
+// ══════════════════════════════════════════════════════════════════
+function csvRow(arr) {
+  return arr.map(function(v) {
+    var s = String(v == null ? '' : v);
+    if (s.indexOf(',') > -1 || s.indexOf('"') > -1 || s.indexOf('\n') > -1) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }).join(',');
+}
+
+function downloadCSV(filename, rows) {
+  var content = rows.map(csvRow).join('\n');
+  var blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportPallets() {
+  var headers = ['Pallet ID','Purchase Date','Vendor','Category','Pallet Cost','Est Items','Revenue','Fees+Shipping','Net Profit','ROI %','Notes'];
+  var rows = pallets.map(function(p) {
+    return [
+      p.id, p.date, p.vendor, p.cat, p.cost, p.estItems,
+      palletRevenue(p.id).toFixed(2),
+      palletFees(p.id).toFixed(2),
+      palletProfit(p.id).toFixed(2),
+      p.cost>0 ? (palletProfit(p.id)/parseFloat(p.cost)*100).toFixed(1)+'%' : '-',
+      p.notes
+    ];
+  });
+  downloadCSV('PalletPro_Pallets.csv', [headers].concat(rows));
+}
+
+function exportInventory() {
+  var headers = ['Item ID','Pallet ID','Item Name','Category','Condition','Cost Basis','Ask-eBay','Ask-FB','Ask-Mercari','Storage','Listed eBay','Listed FB','Listed Mercari','Status','Notes'];
+  var rows = items.map(function(i) {
+    return [
+      i.id, i.palletId, i.name, i.cat, i.cond,
+      costBasis(i.palletId).toFixed(2),
+      i.priceEbay||'', i.priceFb||'', i.priceMerc||'',
+      i.loc,
+      i.listedEbay?'Yes':'No', i.listedFb?'Yes':'No', i.listedMerc?'Yes':'No',
+      i.status, i.notes
+    ];
+  });
+  downloadCSV('PalletPro_Inventory.csv', [headers].concat(rows));
+}
+
+function exportSales() {
+  var headers = ['Sale ID','Item ID','Pallet ID','Item Name','Date','Platform','Sale Price','Platform Fee','Shipping','Cost Basis','Net Profit'];
+  var rows = sales.map(function(s) {
+    return [
+      s.id, s.itemId, s.palletId, s.itemName, s.date, s.platform,
+      parseFloat(s.price||0).toFixed(2),
+      parseFloat(s.fee||0).toFixed(2),
+      parseFloat(s.ship||0).toFixed(2),
+      parseFloat(s.costBasis||0).toFixed(2),
+      parseFloat(s.netProfit||0).toFixed(2)
+    ];
+  });
+  downloadCSV('PalletPro_Sales.csv', [headers].concat(rows));
+}
+
+function exportAll() {
+  exportPallets();
+  setTimeout(exportInventory, 400);
+  setTimeout(exportSales, 800);
+}
+
+function openExportModal() { openModal('modal-export'); }
+
+// ══════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════
+renderDashboard();
+</script>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="modal-export">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header"><h2>📤 Export Data</h2></div>
+    <div class="modal-body">
+      <p style="font-size:14px;color:var(--clay);margin-bottom:20px;line-height:1.6">
+        Export your data as CSV files you can open in Excel or Google Sheets. Each section exports separately so you can choose what you need.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-ghost btn-full" onclick="exportPallets()">📦 Export Pallets</button>
+        <button class="btn btn-ghost btn-full" onclick="exportInventory()">🗂 Export Inventory</button>
+        <button class="btn btn-ghost btn-full" onclick="exportSales()">💰 Export Sales</button>
+        <div style="height:1px;background:var(--sand);margin:4px 0"></div>
+        <button class="btn btn-primary btn-full" onclick="exportAll()">⬇️ Export All Three Files</button>
+        <button class="btn btn-ghost btn-full" onclick="closeModal('modal-export')">Cancel</button>
+      </div>
+      <p style="font-size:11px;color:var(--bark);margin-top:16px;text-align:center;line-height:1.5">
+        Files download to your device. On iPhone, find them in the <strong>Files app → Downloads</strong> folder. Open in Numbers or Google Sheets.
+      </p>
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--sand)">
+        <div style="font-size:12px;font-weight:700;color:var(--earth);margin-bottom:8px">📱 Save App to iPhone Home Screen</div>
+        <div style="font-size:12px;color:var(--clay);line-height:1.7">
+          This app must be <strong>hosted online</strong> to pin to your Home Screen. The easiest free option:<br><br>
+          1. Go to <strong>tiiny.host</strong> on your computer<br>
+          2. Upload this HTML file (free, no account needed)<br>
+          3. You get a link like <em>myapp.tiiny.site</em><br>
+          4. Open that link in Safari on your iPhone<br>
+          5. Tap Share → <strong>Add to Home Screen</strong><br><br>
+          Your data stays on your device — the hosting just serves the app file.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
